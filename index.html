@@ -112,117 +112,149 @@
   </header>
 
   <main id="main-content">
-    <!-- HERO: 1080p Bespoke Seamless-Loop Video + 3-Layer Scroll Parallax -->
-    <section id="top" class="hero" aria-label="Paréa Books hero">
-      <!-- Depth Layer 1 (Far): 1080p Cinema Video -->
-      <div
-        class="parallax-layer hero-media-wrap"
-        data-parallax-depth="far"
-        data-parallax-speed="-0.2"
-        data-parallax-max="80"
-        data-parallax-scale="1.12"
-      >
-        <video
-          id="hero-video"
-          class="hero-video"
-          src="assets/hero-bookshop.mp4"
-          poster="assets/hero-poster.webp"
-          autoplay
-          muted
-          loop
-          playsinline
-          preload="auto"
-          aria-label="Sunlit interior of Paréa Books with oak bookshelves, swaying linen curtains, and an open book on a wooden reading table"
-        ></video>
-      </div>
-
-      <div class="hero-scrim-left" aria-hidden="true"></div>
-      <div class="hero-scrim-bottom" aria-hidden="true"></div>
-
-      <!-- Depth Layer 2 (Mid): Architectural Frame & Greek Script Margin Note -->
-      <div
-        class="parallax-layer hero-frame"
-        data-parallax-depth="mid"
-        data-parallax-speed="0.07"
-        data-parallax-max="32"
-        aria-hidden="true"
-      >
-        <span class="hero-greek-note">παρέα · togetherness in print</span>
-      </div>
-
-      <!-- Depth Layer 3 (Near): Foreground Editorial Copy & Distinct CTAs -->
-      <div class="container hero-content-shell">
+    <!-- HERO: Scroll-Scrubbed Fly-In Through Paréa Books' Real Front Door -->
+    <section id="top" class="hero-runway" aria-label="Paréa Books doorway fly-in hero">
+      <div class="hero-sticky">
+        <!-- Depth Layer 1 (Far): 1080p Real Doorway Fly-In Video + 60fps Canvas Scrubber -->
         <div
-          class="parallax-layer hero-content"
-          data-parallax-depth="near"
-          data-parallax-speed="0.14"
-          data-parallax-max="44"
+          class="parallax-layer hero-media-wrap"
+          data-parallax-depth="far"
+          data-parallax-speed="-0.08"
+          data-parallax-max="28"
+          data-parallax-scale="1.04"
         >
-          <div class="hero-eyebrow">
-            <span class="eyebrow-rule" aria-hidden="true"></span>
-            <span>Jekerkwartier · Sint Pieterstraat 21A · Maastricht</span>
+          <video
+            id="hero-video"
+            class="hero-video"
+            src="assets/hero-flyin.mp4"
+            poster="assets/hero-poster.webp"
+            muted
+            playsinline
+            preload="auto"
+            aria-label="Scroll-driven camera fly-in through the open wooden front door of Paréa Books on Sint Pieterstraat into the bookshop interior"
+          ></video>
+          <canvas id="hero-scrub-canvas" class="hero-scrub-canvas" aria-hidden="true"></canvas>
+          <img
+            id="hero-start-still"
+            class="hero-keyframe-still hero-start-still"
+            src="assets/hero-poster.webp"
+            alt=""
+            width="1920"
+            height="1080"
+            fetchpriority="high"
+          >
+          <img
+            id="hero-end-still"
+            class="hero-keyframe-still hero-end-still"
+            src="assets/hero-interior.webp"
+            alt=""
+            width="1920"
+            height="1080"
+            loading="eager"
+          >
+        </div>
+
+        <div class="hero-scrim-left" id="hero-scrim-left" aria-hidden="true"></div>
+        <div class="hero-scrim-bottom" aria-hidden="true"></div>
+
+        <!-- Depth Layer 2 (Mid): Architectural Frame & Greek Script Margin Note -->
+        <div
+          class="parallax-layer hero-frame"
+          data-parallax-depth="mid"
+          data-parallax-speed="0.05"
+          data-parallax-max="24"
+          aria-hidden="true"
+        >
+          <span class="hero-greek-note">παρέα · step inside</span>
+        </div>
+
+        <!-- Depth Layer 3 (Near): Foreground Exterior Editorial Copy -->
+        <div class="container hero-content-shell" id="hero-exterior-copy">
+          <div
+            class="parallax-layer hero-content"
+            data-parallax-depth="near"
+            data-parallax-speed="0.1"
+            data-parallax-max="32"
+          >
+            <div class="hero-eyebrow">
+              <span class="eyebrow-rule" aria-hidden="true"></span>
+              <span>Jekerkwartier · Sint Pieterstraat 21A · Maastricht</span>
+            </div>
+
+            <h1 class="hero-title">Paréa Books</h1>
+
+            <p class="hero-subtitle">
+              An independent English-language bookshop built around the Greek spirit of
+              <em>paréa</em>: a warm space to browse, read, and feel at home in Maastricht.
+            </p>
+
+            <div class="hero-ctas">
+              <a
+                href="https://www.google.com/maps/dir/?api=1&destination=Par%C3%A9a+Books%2C+Sint+Pieterstraat+21A%2C+6211+JM+Maastricht"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-hero-directions"
+              >
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 17.5C10 17.5 15.5 12.8 15.5 8.25C15.5 5.21 13.04 2.75 10 2.75C6.96 2.75 4.5 5.21 4.5 8.25C4.5 12.8 10 17.5 10 17.5Z" stroke="currentColor" stroke-width="1.6"/>
+                  <circle cx="10" cy="8.25" r="2" fill="currentColor"/>
+                </svg>
+                <span>Get Directions</span>
+                <span class="arrow-shift" aria-hidden="true">→</span>
+              </a>
+
+              <a href="tel:+31610686582" class="btn-hero-call">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M3.8 4.4A1.5 1.5 0 015.2 3.3h2.1c.7 0 1.3.5 1.4 1.2l.4 2.1c.1.6-.1 1.2-.6 1.5L7.3 9c.9 1.7 2.2 3 3.9 3.9l.9-1.2c.4-.5 1-.7 1.6-.6l2.1.4c.7.1 1.2.7 1.2 1.4v2.1c0 .8-.6 1.5-1.4 1.5C8.8 16.9 3.1 11.2 3.8 4.4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                </svg>
+                <span>Call 06 10686582</span>
+              </a>
+            </div>
+
+            <div class="hero-meta-strip">
+              <a href="#reviews" class="rating-pill">
+                <span class="star-row" aria-hidden="true">★★★★★</span>
+                <strong>4.9</strong>
+                <span>(59 Google reviews)</span>
+              </a>
+              <span class="meta-dot" aria-hidden="true">·</span>
+              <span>Opens 12:00 PM</span>
+              <span class="meta-dot" aria-hidden="true">·</span>
+              <span>Women-owned · LGBTQ+ friendly</span>
+            </div>
           </div>
+        </div>
 
-          <h1 class="hero-title">Paréa Books</h1>
-
-          <p class="hero-subtitle">
-            An independent English-language bookshop built around the Greek spirit of
-            <em>paréa</em>: a warm space to browse, read, and feel at home in Maastricht.
-          </p>
-
-          <div class="hero-ctas">
-            <a
-              href="https://www.google.com/maps/dir/?api=1&destination=Par%C3%A9a+Books%2C+Sint+Pieterstraat+21A%2C+6211+JM+Maastricht"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-hero-directions"
-            >
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M10 17.5C10 17.5 15.5 12.8 15.5 8.25C15.5 5.21 13.04 2.75 10 2.75C6.96 2.75 4.5 5.21 4.5 8.25C4.5 12.8 10 17.5 10 17.5Z" stroke="currentColor" stroke-width="1.6"/>
-                <circle cx="10" cy="8.25" r="2" fill="currentColor"/>
-              </svg>
-              <span>Get Directions</span>
-              <span class="arrow-shift" aria-hidden="true">→</span>
-            </a>
-
-            <a href="tel:+31610686582" class="btn-hero-call">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M3.8 4.4A1.5 1.5 0 015.2 3.3h2.1c.7 0 1.3.5 1.4 1.2l.4 2.1c.1.6-.1 1.2-.6 1.5L7.3 9c.9 1.7 2.2 3 3.9 3.9l.9-1.2c.4-.5 1-.7 1.6-.6l2.1.4c.7.1 1.2.7 1.2 1.4v2.1c0 .8-.6 1.5-1.4 1.5C8.8 16.9 3.1 11.2 3.8 4.4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-              </svg>
-              <span>Call 06 10686582</span>
-            </a>
+        <!-- Interior Arrival Caption (fades in smoothly as you pass through the doorway) -->
+        <div class="container hero-interior-shell" id="hero-interior-copy" aria-hidden="true">
+          <div class="hero-interior-card">
+            <p class="eyebrow-interior">Welcome Inside · Sint Pieterstraat 21A</p>
+            <p class="interior-headline">
+              Curated English shelves, a €5 second-hand corner, and room to stay awhile.
+            </p>
           </div>
+        </div>
 
-          <div class="hero-meta-strip">
-            <a href="#reviews" class="rating-pill">
-              <span class="star-row" aria-hidden="true">★★★★★</span>
-              <strong>4.9</strong>
-              <span>(59 Google reviews)</span>
-            </a>
-            <span class="meta-dot" aria-hidden="true">·</span>
-            <span>Opens 12:00 PM</span>
-            <span class="meta-dot" aria-hidden="true">·</span>
-            <span>Women-owned · LGBTQ+ friendly</span>
+        <!-- Interactive Step-Inside Scroll Cue & Doorway Progress Indicator -->
+        <button
+          type="button"
+          id="step-inside-btn"
+          class="scroll-cue"
+          aria-label="Scroll to fly through the front door into Paréa Books"
+        >
+          <span id="scroll-cue-label">Scroll to step inside</span>
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <div class="flyin-progress-wrap" aria-hidden="true">
+          <span class="flyin-step-label" id="flyin-step-label">Sint Pieterstraat</span>
+          <div class="flyin-progress-track">
+            <div class="flyin-progress-fill" id="flyin-progress-fill"></div>
           </div>
         </div>
       </div>
-
-      <button
-        type="button"
-        id="video-toggle"
-        class="btn-video-toggle"
-        aria-pressed="false"
-        aria-label="Pause background video"
-      >
-        Pause Film
-      </button>
-
-      <a href="#about" class="scroll-cue" aria-label="Scroll to Our Story">
-        <span>Explore</span>
-        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </a>
     </section>
 
     <!-- ABOUT: Sofia's Story & 3-Layer Parallax Portrait -->
