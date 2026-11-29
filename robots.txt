@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rclee.github.io/parea-books/sitemap.xml
