@@ -364,8 +364,8 @@ button:focus-visible {
 
 .hero-greek-note {
   position: absolute;
-  right: 1.5rem;
-  bottom: 1.5rem;
+  right: 1.75rem;
+  top: 5.75rem;
   font-family: var(--font-display);
   font-style: italic;
   font-size: 0.92rem;
