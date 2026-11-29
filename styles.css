@@ -472,6 +472,7 @@ button:focus-visible {
 }
 
 .flyin-step-label {
+  display: none;
   font-size: 0.66rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -479,11 +480,23 @@ button:focus-visible {
   color: rgba(250, 248, 244, 0.84);
 }
 
+@media (min-width: 640px) {
+  .flyin-step-label {
+    display: block;
+  }
+}
+
 .flyin-progress-track {
-  width: 6.5rem;
+  width: 4.75rem;
   height: 2px;
   background: rgba(250, 248, 244, 0.24);
   overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .flyin-progress-track {
+    width: 6.5rem;
+  }
 }
 
 .flyin-progress-fill {
