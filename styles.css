@@ -695,6 +695,7 @@ button:focus-visible {
 
 .about-photo-layer img {
   aspect-ratio: 3 / 4;
+  object-position: center 22%;
 }
 
 .etymology-card {
@@ -847,7 +848,7 @@ button:focus-visible {
 }
 
 .gallery-secondary img {
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 4 / 3;
 }
 
 .gallery-caption {
@@ -1098,12 +1099,27 @@ button:focus-visible {
   color: var(--aegean);
   border: 1px solid rgba(250, 248, 244, 0.16);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.34);
+  overflow: hidden;
 }
 
 @media (min-width: 1024px) {
   .visit-card {
-    grid-template-columns: 7fr 5fr;
+    grid-template-columns: 4fr 4.8fr 3.6fr;
   }
+}
+
+.visit-photo-col {
+  position: relative;
+  min-height: 22rem;
+  background: var(--limestone);
+  overflow: hidden;
+}
+
+.visit-photo-col img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
 }
 
 .visit-location,
@@ -1114,7 +1130,7 @@ button:focus-visible {
 @media (min-width: 640px) {
   .visit-location,
   .visit-hours {
-    padding: 3rem;
+    padding: 2.5rem;
   }
 }
 
