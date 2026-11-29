@@ -291,13 +291,13 @@ button:focus-visible {
 /* Hero — Scroll-Scrubbed Doorway Fly-In Runway */
 .hero-runway {
   position: relative;
-  height: 250svh;
+  height: 280svh;
   background-color: var(--aegean-deep);
 }
 
 @media (min-width: 768px) {
   .hero-runway {
-    height: 275svh;
+    height: 310svh;
   }
 }
 
@@ -346,13 +346,13 @@ button:focus-visible {
 .hero-start-still {
   z-index: 2;
   opacity: 1;
-  transition: opacity 0.12s linear;
+  will-change: opacity;
 }
 
 .hero-end-still {
   z-index: 3;
   opacity: 0;
-  transition: opacity 0.12s linear;
+  will-change: opacity;
 }
 
 .hero-scrim-left {
@@ -366,7 +366,7 @@ button:focus-visible {
     rgba(14, 32, 45, 0.62) 48%,
     rgba(14, 32, 45, 0.24) 100%
   );
-  transition: opacity 0.15s linear;
+  will-change: opacity;
 }
 
 .hero-scrim-bottom {

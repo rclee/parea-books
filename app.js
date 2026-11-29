@@ -18,13 +18,20 @@
   let reducedMotion = motionQuery.matches;
   let targetProgress = 0;
   let currentProgress = 0;
+  let lastTimestamp = 0;
   let rafId = null;
 
-  // 48-frame WebP sequence for zero-latency 60fps mobile & desktop doorway scrubbing
-  const FRAME_COUNT = 48;
-  const frames = new Array(FRAME_COUNT).fill(null);
-  let lastDrawnIdx = -1;
-  const ctx = canvas ? canvas.getContext("2d", { alpha: false }) : null;
+  // 97 full-native-fps WebP frames pre-decoded to GPU ImageBitmaps + sub-frame crossfade blending
+  const FRAME_COUNT = 97;
+  const bitmaps = new Array(FRAME_COUNT).fill(null);
+  let lastRenderedProgress = -1;
+  let preloadStarted = false;
+  const ctx = canvas ? canvas.getContext("2d", { alpha: false, desynchronized: true }) : null;
+
+  const smoothstep = (edge0, edge1, x) => {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  };
 
   const resizeCanvas = () => {
     if (!canvas) return;
@@ -35,54 +42,121 @@
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
-      lastDrawnIdx = -1;
+      lastRenderedProgress = -1;
     }
   };
 
-  const drawCover = (img) => {
-    if (!ctx || !canvas || !img || !img.complete || img.naturalWidth === 0) return;
+  const drawCover = (img, alpha) => {
+    if (!ctx || !canvas || !img) return;
+    const iw = img.width || img.naturalWidth;
+    const ih = img.height || img.naturalHeight;
+    if (!iw || !ih) return;
     const cw = canvas.width;
     const ch = canvas.height;
-    const iw = img.naturalWidth;
-    const ih = img.naturalHeight;
     const scale = Math.max(cw / iw, ch / ih);
     const dw = iw * scale;
     const dh = ih * scale;
     const dx = (cw - dw) * 0.5;
     const dy = (ch - dh) * 0.5;
+    ctx.globalAlpha = alpha;
     ctx.drawImage(img, dx, dy, dw, dh);
   };
 
-  const preloadFrames = () => {
-    if (reducedMotion || !canvas) return;
-    // Load keyframes first (every 4th frame) so early scrubbing is instant, then fill in-between
-    const order = [];
-    for (let i = 0; i < FRAME_COUNT; i += 4) order.push(i);
-    for (let i = 0; i < FRAME_COUNT; i++) {
-      if (i % 4 !== 0) order.push(i);
+  const loadSingleFrame = (idx) => {
+    const url = `assets/flyin/f_${String(idx + 1).padStart(3, "0")}.webp`;
+    if (typeof createImageBitmap === "function") {
+      return fetch(url)
+        .then((r) => (r.ok ? r.blob() : null))
+        .then((blob) => (blob ? createImageBitmap(blob) : null))
+        .then((bmp) => {
+          if (bmp) {
+            bitmaps[idx] = bmp;
+            lastRenderedProgress = -1;
+            scheduleLoop();
+          }
+        })
+        .catch(() => {});
     }
-
-    order.forEach((idx) => {
+    return new Promise((resolve) => {
       const img = new Image();
       img.decoding = "async";
       img.onload = () => {
-        frames[idx] = img;
-        if (idx === Math.round(currentProgress * (FRAME_COUNT - 1))) {
-          lastDrawnIdx = -1;
-          scheduleLoop();
-        }
+        bitmaps[idx] = img;
+        lastRenderedProgress = -1;
+        scheduleLoop();
+        resolve();
       };
-      img.src = `assets/flyin/f_${String(idx + 1).padStart(2, "0")}.webp`;
+      img.onerror = resolve;
+      img.src = url;
     });
   };
 
-  const getNearestLoadedFrame = (targetIdx) => {
-    if (frames[targetIdx]) return frames[targetIdx];
+  const preloadFrames = () => {
+    if (reducedMotion || !canvas || preloadStarted) return;
+    preloadStarted = true;
+
+    // Multi-pass progressive load: coarse keyframes first (every 8th), then 4th, 2nd, then all remaining
+    const order = [];
+    const added = new Set();
+    for (const step of [8, 4, 2, 1]) {
+      for (let i = 0; i < FRAME_COUNT; i += step) {
+        if (!added.has(i)) {
+          added.add(i);
+          order.push(i);
+        }
+      }
+    }
+
+    // Bounded parallel queue (8 concurrent) so browser stays silky-responsive while pre-decoding
+    let cursor = 0;
+    const CONCURRENCY = 8;
+    const pump = () => {
+      if (cursor >= order.length) return;
+      const idx = order[cursor++];
+      loadSingleFrame(idx).finally(pump);
+    };
+    for (let i = 0; i < CONCURRENCY; i++) pump();
+  };
+
+  const getNearestFrame = (idx) => {
+    if (bitmaps[idx]) return { idx, img: bitmaps[idx] };
     for (let offset = 1; offset < FRAME_COUNT; offset++) {
-      if (targetIdx - offset >= 0 && frames[targetIdx - offset]) return frames[targetIdx - offset];
-      if (targetIdx + offset < FRAME_COUNT && frames[targetIdx + offset]) return frames[targetIdx + offset];
+      if (idx - offset >= 0 && bitmaps[idx - offset]) {
+        return { idx: idx - offset, img: bitmaps[idx - offset] };
+      }
+      if (idx + offset < FRAME_COUNT && bitmaps[idx + offset]) {
+        return { idx: idx + offset, img: bitmaps[idx + offset] };
+      }
     }
     return null;
+  };
+
+  const drawBlendedFrame = (p) => {
+    if (!ctx || !canvas) return;
+    if (Math.abs(p - lastRenderedProgress) < 0.00025) return;
+
+    const exact = p * (FRAME_COUNT - 1);
+    const i0 = Math.min(FRAME_COUNT - 1, Math.max(0, Math.floor(exact)));
+    const i1 = Math.min(FRAME_COUNT - 1, i0 + 1);
+    const frac = exact - i0;
+
+    const f0 = bitmaps[i0];
+    const f1 = bitmaps[i1];
+
+    if (f0 && f1 && i0 !== i1 && frac > 0.01 && frac < 0.99) {
+      drawCover(f0, 1);
+      drawCover(f1, frac);
+      ctx.globalAlpha = 1;
+      lastRenderedProgress = p;
+      return;
+    }
+
+    const nearest = getNearestFrame(Math.round(exact));
+    if (nearest) {
+      drawCover(nearest.img, 1);
+      ctx.globalAlpha = 1;
+      lastRenderedProgress = p;
+    }
   };
 
   const computeHeroProgress = () => {
@@ -104,68 +178,45 @@
       return;
     }
 
-    // Draw scrub frame onto canvas at 60fps
-    const frameIdx = Math.min(FRAME_COUNT - 1, Math.max(0, Math.round(p * (FRAME_COUNT - 1))));
-    if (frameIdx !== lastDrawnIdx) {
-      const img = getNearestLoadedFrame(frameIdx);
-      if (img) {
-        drawCover(img);
-        lastDrawnIdx = frameIdx;
-      }
-    }
+    // Paint sub-frame blended GPU bitmap on <canvas> — zero video-decoder seek stalls!
+    drawBlendedFrame(p);
 
-    // Keep underlying 1080p <video> synced cleanly (for media semantics & fallback)
-    if (video && video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0) {
-      const targetTime = p * Math.max(0, video.duration - 0.04);
-      if (Math.abs(video.currentTime - targetTime) > 0.06) {
-        try {
-          video.currentTime = targetTime;
-        } catch {
-          // Ignore seek errors while buffering
-        }
-      }
-    }
-
-    // Seamless crossfade to razor-sharp 1080p real start/end stills at rest
+    // Smoothstep crossfade between native 1920x1080 real stills and the canvas fly-in
     if (startStill) {
-      const startAlpha = p <= 0.015 ? 1 : Math.max(0, 1 - (p - 0.015) / 0.065);
-      startStill.style.opacity = startAlpha.toFixed(3);
+      const startAlpha = 1 - smoothstep(0.0, 0.08, p);
+      startStill.style.opacity = startAlpha.toFixed(4);
     }
     if (endStill) {
-      const endAlpha = p >= 0.92 ? Math.min(1, (p - 0.92) / 0.07) : 0;
-      endStill.style.opacity = endAlpha.toFixed(3);
+      const endAlpha = smoothstep(0.88, 0.99, p);
+      endStill.style.opacity = endAlpha.toFixed(4);
     }
 
-    // Scrim eases back during doorway glide so the real shop shines through
     if (scrimLeft) {
-      const scrimOpacity = Math.max(0.18, 1 - p * 1.15);
-      scrimLeft.style.opacity = scrimOpacity.toFixed(3);
+      const scrimOpacity = 1 - 0.82 * smoothstep(0.0, 0.55, p);
+      scrimLeft.style.opacity = scrimOpacity.toFixed(4);
     }
 
-    // Exterior hero typography glides away cleanly as camera enters doorway
     if (exteriorCopy) {
-      const fadeOut = Math.max(0, Math.min(1, 1 - p / 0.34));
-      const shiftY = -p * 64;
-      exteriorCopy.style.opacity = fadeOut.toFixed(3);
-      exteriorCopy.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0)`;
+      const fadeOut = 1 - smoothstep(0.02, 0.34, p);
+      const shiftY = -smoothstep(0, 0.38, p) * 58;
+      exteriorCopy.style.opacity = fadeOut.toFixed(4);
+      exteriorCopy.style.transform = `translate3d(0, ${shiftY.toFixed(2)}px, 0)`;
       exteriorCopy.style.pointerEvents = fadeOut < 0.15 ? "none" : "auto";
     }
 
-    // Interior welcome caption arrives cleanly once inside the shop
     if (interiorCopy) {
-      const fadeIn = Math.max(0, Math.min(1, (p - 0.68) / 0.22));
-      const riseY = (1 - fadeIn) * 26;
-      interiorCopy.style.opacity = fadeIn.toFixed(3);
-      interiorCopy.style.transform = `translate3d(0, ${riseY.toFixed(1)}px, 0)`;
+      const fadeIn = smoothstep(0.66, 0.90, p);
+      const riseY = (1 - fadeIn) * 24;
+      interiorCopy.style.opacity = fadeIn.toFixed(4);
+      interiorCopy.style.transform = `translate3d(0, ${riseY.toFixed(2)}px, 0)`;
       interiorCopy.setAttribute("aria-hidden", String(fadeIn < 0.1));
     }
 
-    // Update doorway progress bar & label
     if (progressFill) {
       progressFill.style.transform = `scaleX(${p.toFixed(4)})`;
     }
     if (stepLabel) {
-      if (p < 0.24) stepLabel.textContent = "Sint Pieterstraat";
+      if (p < 0.22) stepLabel.textContent = "Sint Pieterstraat";
       else if (p < 0.68) stepLabel.textContent = "Through the Doorway";
       else stepLabel.textContent = "Inside Paréa Books";
     }
@@ -212,22 +263,29 @@
     }
   };
 
-  const tick = () => {
+  const tick = (now) => {
     rafId = null;
+    const dt = lastTimestamp ? Math.min(0.05, Math.max(0.004, (now - lastTimestamp) / 1000)) : 0.016;
+    lastTimestamp = now;
+
     targetProgress = computeHeroProgress();
 
     if (reducedMotion) {
       currentProgress = 0;
     } else {
+      // Frame-rate-independent cinema exponential damping (smooth on 60Hz, 120Hz, 144Hz & touch)
       const diff = targetProgress - currentProgress;
-      currentProgress = Math.abs(diff) < 0.0008 ? targetProgress : currentProgress + diff * 0.16;
+      const alpha = 1 - Math.exp(-8.5 * dt);
+      currentProgress = Math.abs(diff) < 0.0003 ? targetProgress : currentProgress + diff * alpha;
     }
 
     applyFlyIn(currentProgress);
     updateParallax();
 
-    if (!reducedMotion && Math.abs(targetProgress - currentProgress) >= 0.0008) {
+    if (!reducedMotion && Math.abs(targetProgress - currentProgress) >= 0.0003) {
       rafId = window.requestAnimationFrame(tick);
+    } else {
+      lastTimestamp = 0;
     }
   };
 
@@ -236,12 +294,45 @@
     rafId = window.requestAnimationFrame(tick);
   };
 
+  // Cinematic custom-eased auto-glide when clicking "Scroll to step inside"
+  let autoGlideRaf = null;
+  const smoothScrollTo = (targetY, durationMs) => {
+    if (autoGlideRaf) window.cancelAnimationFrame(autoGlideRaf);
+    const startY = window.scrollY;
+    const delta = targetY - startY;
+    const startTime = performance.now();
+
+    const cancelOnUserInput = () => {
+      if (autoGlideRaf) {
+        window.cancelAnimationFrame(autoGlideRaf);
+        autoGlideRaf = null;
+      }
+      window.removeEventListener("wheel", cancelOnUserInput);
+      window.removeEventListener("touchstart", cancelOnUserInput);
+    };
+    window.addEventListener("wheel", cancelOnUserInput, { passive: true, once: true });
+    window.addEventListener("touchstart", cancelOnUserInput, { passive: true, once: true });
+
+    const step = (now) => {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      // Cubic ease-in-out for Steadicam acceleration/deceleration
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      window.scrollTo(0, startY + delta * eased);
+      if (t < 1) {
+        autoGlideRaf = window.requestAnimationFrame(step);
+      } else {
+        autoGlideRaf = null;
+      }
+    };
+    autoGlideRaf = window.requestAnimationFrame(step);
+  };
+
   if (stepInsideBtn) {
     stepInsideBtn.addEventListener("click", () => {
       if (!runway) return;
       const endOfFlyIn = runway.offsetHeight - window.innerHeight;
       if (window.scrollY < endOfFlyIn * 0.72 && !reducedMotion) {
-        window.scrollTo({ top: endOfFlyIn, behavior: "smooth" });
+        smoothScrollTo(endOfFlyIn, 2400);
       } else {
         const about = document.getElementById("about");
         if (about) about.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
